@@ -5,6 +5,22 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       VV_ENVIRONMENT: development
+      VV_REDIS_URL: redis://:dev-only@redis:6379/0
+      # Clé de test publique de Cloudflare : accepte toujours.
+      VV_TURNSTILE_SECRET: 1x0000000000000000000000000000000AA
+    depends_on: [redis]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  redis:
+    image: redis:7-alpine
+    user: redis
+    command: redis-server --appendonly yes --maxmemory-policy noeviction --requirepass dev-only
+    volumes:
+      - redis-data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  redis-data:
