@@ -1,9 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from redis.asyncio import Redis
 
+from app.api.routes import router
 from app.core.config import Settings, get_settings
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, redis: Redis | None = None) -> FastAPI:
     settings = settings or get_settings()
     dev = settings.environment == "development"
 
@@ -14,12 +16,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/openapi.json" if dev else None,
     )
+    app.state.settings = settings
+    app.state.redis = redis or Redis.from_url(
+        settings.redis_url.get_secret_value(), decode_responses=True
+    )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        if not dev:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none'; frame-ancestors 'none'"
+            )
+        return response
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok", "version": settings.version}
 
+    app.include_router(router)
     return app
-
-
-app = create_app()
