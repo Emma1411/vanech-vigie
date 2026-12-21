@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from redis.asyncio import Redis
 
 from app.api.routes import router
+from app.api.scans import router as scans_router
 from app.core.config import Settings, get_settings
 
 
@@ -39,4 +40,5 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
         return {"status": "ok", "version": settings.version}
 
     app.include_router(router)
+    app.include_router(scans_router)
     return app
