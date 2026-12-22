@@ -18,6 +18,9 @@ def test_demo_detects(client, incident: str) -> None:
     result = client.get(f"/api/demo/{incident}").json()
     assert result["score"] < 100
     assert result["changes"] or result["findings"]
+    assert result["before"]["response_ms"] == 180
+    assert len(result["history"]) == 6
+    assert result["history"][-1]["score"] == result["score"]
 
 
 def test_scan_is_cached(client) -> None:
@@ -32,6 +35,7 @@ def test_scan_is_cached(client) -> None:
     for _ in range(2):
         response = client.post("/api/scans", json={"url": URL}, headers={"X-CSRF-Token": token})
         assert response.json()["score"] == 100
+        assert response.json()["history"] == [{"t": 0, "score": 100, "response_ms": 180}]
     assert len(calls) == 1
 
 
@@ -40,6 +44,31 @@ def test_fetch_page() -> None:
     transport = httpx2.MockTransport(lambda request: httpx2.Response(200, text=html))
     page = asyncio.run(collectors.fetch_page(URL, transport))
     assert page["scripts"] == ["tiers.test"]
+
+
+def test_collect_measures_response_time(monkeypatch) -> None:
+    class Target:
+        host = "site.test"
+        ip = "93.184.216.34"
+        scheme = "http"
+
+    async def resolve(url: str) -> Target:
+        return Target()
+
+    async def fetch(url: str) -> dict:
+        return {"final_url": url, "status": 200, "headers": {}, "scripts": []}
+
+    async def records(host: str) -> dict:
+        return {}
+
+    ticks = iter((1.0, 1.125))
+    monkeypatch.setattr(collectors, "resolve_public", resolve)
+    monkeypatch.setattr(collectors, "fetch_page", fetch)
+    monkeypatch.setattr(collectors, "dns_info", records)
+    monkeypatch.setattr(collectors.time, "perf_counter", lambda: next(ticks))
+
+    result = asyncio.run(collectors.collect(URL))
+    assert result["response_ms"] == 125
 
 
 def test_redirect_to_private_refused() -> None:
@@ -106,4 +135,6 @@ def test_collect_unreachable(monkeypatch) -> None:
 
     monkeypatch.setattr(collectors, "fetch_page", fail)
     monkeypatch.setattr(collectors, "dns_info", records)
-    assert asyncio.run(collectors.collect(URL))["status"] is None
+    result = asyncio.run(collectors.collect(URL))
+    assert result["status"] is None
+    assert result["response_ms"] is None
