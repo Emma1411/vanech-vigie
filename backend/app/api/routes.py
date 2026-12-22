@@ -84,7 +84,7 @@ async def current_session(request: Request) -> dict[str, str]:
 async def check_target(body: ScanIn, request: Request, session: security.Session) -> dict[str, str]:
     redis = request.app.state.redis
     client = security.client_id(request, request.app.state.settings)
-    await hit(redis, f"rl:scan:{client}", 5, 3600)
+    await hit(redis, f"rl:scan:{client}", 12, 3600)
     await hit(redis, "rl:scan:global", 500, 86400)
     try:
         target = await resolve_public(body.url)

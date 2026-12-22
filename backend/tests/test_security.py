@@ -40,9 +40,9 @@ def test_scan_quota(client) -> None:
     headers = open_session(client)
     codes = [
         client.post("/api/scans/check", json={"url": PUBLIC_URL}, headers=headers).status_code
-        for _ in range(6)
+        for _ in range(13)
     ]
-    assert codes == [200] * 5 + [429]
+    assert codes == [200] * 12 + [429]
 
 
 @pytest.mark.parametrize(

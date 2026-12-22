@@ -1,3 +1,5 @@
+import ipaddress
+
 WEIGHTS = {"critical": 40, "high": 25, "medium": 10, "low": 3}
 
 
@@ -24,6 +26,9 @@ def compare(before: dict, after: dict) -> list[dict]:
     found = []
     for rtype, severity in (("NS", "critical"), ("MX", "high"), ("A", "low"), ("AAAA", "low")):
         old, new = before["dns"][rtype], after["dns"][rtype]
+        if rtype == "A" and old is not None and new is not None:
+            old = sorted({str(ipaddress.ip_network(f"{ip}/24", strict=False)) for ip in old})
+            new = sorted({str(ipaddress.ip_network(f"{ip}/24", strict=False)) for ip in new})
         if old is not None and new is not None and old != new:
             found.append(finding(severity, f"dns_{rtype.lower()}_changed", ", ".join(new)))
     if before["scripts"] is not None and after["scripts"] is not None:
