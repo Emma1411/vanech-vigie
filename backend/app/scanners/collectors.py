@@ -131,11 +131,21 @@ async def dns_info(host: str) -> dict:
 
 async def collect(url: str) -> dict:
     await resolve_public(url)
+    start = time.perf_counter()
     try:
         page = await asyncio.wait_for(fetch_page(url), 20)
+        elapsed = round((time.perf_counter() - start) * 1000)
     except (httpx2.HTTPError, TimeoutError):
         page = {"final_url": url.split("?")[0], "status": None, "headers": None, "scripts": None}
+        elapsed = None
     target = await resolve_public(page["final_url"])
     records = await dns_info(target.host)
     tls = await tls_info(target.host, target.ip) if target.scheme == "https" else None
-    return {**page, "host": target.host, "tls": tls, "dns": records, "scanned_at": int(time.time())}
+    return {
+        **page,
+        "host": target.host,
+        "tls": tls,
+        "dns": records,
+        "response_ms": elapsed,
+        "scanned_at": int(time.time()),
+    }

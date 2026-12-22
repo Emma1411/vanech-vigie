@@ -23,6 +23,7 @@ DEMO = {
     "status": 200,
     "headers": dict.fromkeys(HEADERS, True),
     "scripts": ["cdn.example"],
+    "response_ms": 180,
     "tls": {"valid": True, "issuer": "Let's Encrypt", "days_left": 60},
     "dns": {"NS": ["ns1.example."], "A": ["203.0.113.10"], "AAAA": [], "MX": []},
     "scanned_at": 0,
@@ -55,6 +56,16 @@ async def scan(
 
     stored = await redis.get(f"snapshot:{digest}")
     result = report(snapshot, json.loads(stored) if stored else None)
+    key = f"history:{digest}"
+    point = {
+        "t": snapshot["scanned_at"],
+        "score": result["score"],
+        "response_ms": snapshot.get("response_ms"),
+    }
+    await redis.rpush(key, json.dumps(point))
+    await redis.ltrim(key, -30, -1)
+    await redis.expire(key, 7 * 86400)
+    result["history"] = [json.loads(item) for item in await redis.lrange(key, 0, -1)]
     await redis.set(f"result:{digest}", json.dumps(result), ex=900)
     if snapshot["status"] is not None:
         await redis.set(f"snapshot:{digest}", json.dumps(snapshot), ex=7 * 86400)
@@ -72,4 +83,10 @@ def demo(incident: Literal["script", "nameserver", "header", "certificate"]) -> 
         after["headers"]["content-security-policy"] = False
     else:
         after["tls"] = {"valid": False, "issuer": None, "days_left": None}
-    return report(after, DEMO)
+    result = report(after, DEMO)
+    result["before"] = DEMO
+    scores = [100, 100, 100, 100, 100, result["score"]]
+    result["history"] = [
+        {"t": day * 86400, "score": score, "response_ms": 180} for day, score in enumerate(scores)
+    ]
+    return result
