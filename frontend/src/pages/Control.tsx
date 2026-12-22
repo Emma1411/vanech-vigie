@@ -35,6 +35,7 @@ export default function Control() {
         widget = window.turnstile.render(box.current, {
           sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
           theme: "dark",
+          appearance: "always",
           callback: (value: string) => {
             rendered = true;
             setToken(value);
@@ -97,7 +98,7 @@ export default function Control() {
           ))}
         </fieldset>
         <div ref={box} />
-        {!token && !failure && !error && <p className="muted">Après avoir sélectionné la réponse, validez aussi le contrôle Cloudflare ci-dessus pour activer le bouton.</p>}
+        {!token && !failure && !error && <p className="muted">Le contrôle Cloudflare doit apparaître ici. S’il reste invisible, vérifiez que le widget est en mode Managed et désactivez temporairement votre bloqueur de contenu.</p>}
         <button disabled={!challenge || !token}>Continuer</button>
         {(failure || error) && <p role="alert" className="hot-text">{failure || error}</p>}
       </form>
