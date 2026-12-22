@@ -57,8 +57,7 @@ def render(report: dict) -> str:
     ):
         lines.append(f"{title} :")
         lines += [
-            f"- [{item['severity']}] {item['code']} : {defang(item['detail'])}"
-            for item in items
+            f"- [{item['severity']}] {item['code']} : {defang(item['detail'])}" for item in items
         ]
         if not items:
             lines.append("- Aucun")
