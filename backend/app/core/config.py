@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     turnstile_secret: SecretStr = SecretStr("")
     ip_hash_secret: SecretStr = SecretStr("")
     proxy_secret: SecretStr = SecretStr("")
+    deepseek_api_key: SecretStr = SecretStr("")
+    deepseek_model: str = "deepseek-flash"
     allowed_origin: str = "http://localhost:8000"
 
     @model_validator(mode="after")
