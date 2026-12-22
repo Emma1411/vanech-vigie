@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
     turnstile_secret: SecretStr = SecretStr("")
     ip_hash_secret: SecretStr = SecretStr("")
+    proxy_secret: SecretStr = SecretStr("")
     allowed_origin: str = "http://localhost:8000"
 
     @model_validator(mode="after")
@@ -24,6 +25,8 @@ class Settings(BaseSettings):
             raise ValueError("VV_TURNSTILE_SECRET est obligatoire")
         if len(self.ip_hash_secret.get_secret_value()) < 32:
             raise ValueError("VV_IP_HASH_SECRET doit contenir au moins 32 caractères")
+        if len(self.proxy_secret.get_secret_value()) < 32:
+            raise ValueError("VV_PROXY_SECRET doit contenir au moins 32 caractères")
         return self
 
 

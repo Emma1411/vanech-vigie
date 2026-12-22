@@ -1,4 +1,6 @@
-from fastapi import FastAPI, Request
+import hmac
+
+from fastapi import FastAPI, Request, Response
 from redis.asyncio import Redis
 
 from app.api.routes import router
@@ -24,6 +26,12 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        if not dev:
+            received = request.headers.get("x-proxy-secret", "")
+            expected = settings.proxy_secret.get_secret_value()
+            if not expected or not hmac.compare_digest(received, expected):
+                return Response("Accès direct refusé", status_code=403)
+
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
