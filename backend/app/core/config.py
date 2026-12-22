@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     deepseek_model: str = "deepseek-flash"
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
+    cron_secret: SecretStr = SecretStr("")
     allowed_origin: str = "http://localhost:8000"
 
     @model_validator(mode="after")

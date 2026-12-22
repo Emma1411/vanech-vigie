@@ -30,6 +30,7 @@ locals {
     "deepseek"      = "VV_DEEPSEEK_API_KEY"
     "smtp-user"     = "VV_SMTP_USER"
     "smtp-password" = "VV_SMTP_PASSWORD"
+    "cron"          = "VV_CRON_SECRET"
   }
 }
 
