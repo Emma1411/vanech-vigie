@@ -27,18 +27,39 @@ export default function Control() {
   useEffect(() => {
     getChallenge().then(setChallenge, (e: Error) => setFailure(e.message));
     let widget: string | undefined;
+    let rendered = false;
     const timer = window.setInterval(() => {
       if (!window.turnstile || !box.current) return;
       window.clearInterval(timer);
-      widget = window.turnstile.render(box.current, {
-        sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
-        theme: "dark",
-        callback: setToken,
-        "expired-callback": () => setToken(""),
-      });
+      try {
+        widget = window.turnstile.render(box.current, {
+          sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+          theme: "dark",
+          callback: (value: string) => {
+            rendered = true;
+            setToken(value);
+            setFailure("");
+          },
+          "expired-callback": () => setToken(""),
+          "error-callback": () => {
+            setToken("");
+            setFailure("La vérification Cloudflare a échoué. Rechargez la page et réessayez.");
+          },
+        });
+        rendered = true;
+        window.clearTimeout(loadTimeout);
+      } catch {
+        setFailure("Le contrôle de sécurité n’a pas pu se charger. Rechargez la page et réessayez.");
+      }
     }, 100);
+    const loadTimeout = window.setTimeout(() => {
+      if (rendered) return;
+      window.clearInterval(timer);
+      setFailure("Le contrôle de sécurité ne s’est pas chargé. Vérifiez votre connexion ou désactivez temporairement le bloqueur de contenu.");
+    }, 10000);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(loadTimeout);
       if (widget) window.turnstile?.remove(widget);
     };
   }, [round]);
@@ -48,6 +69,7 @@ export default function Control() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!challenge) return;
+    setFailure("");
     const answer = new FormData(event.currentTarget).getAll("answer").map(String);
     const action = await dispatch(
       openSession({ turnstile_token: token, challenge_id: challenge.challenge_id, answer }),
@@ -75,6 +97,7 @@ export default function Control() {
           ))}
         </fieldset>
         <div ref={box} />
+        {!token && !failure && !error && <p className="muted">Après avoir sélectionné la réponse, validez aussi le contrôle Cloudflare ci-dessus pour activer le bouton.</p>}
         <button disabled={!challenge || !token}>Continuer</button>
         {(failure || error) && <p role="alert" className="hot-text">{failure || error}</p>}
       </form>
