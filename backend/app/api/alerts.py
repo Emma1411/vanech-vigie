@@ -4,11 +4,8 @@ import hmac
 import json
 import secrets
 import time
-from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
-import dns.asyncresolver
-import dns.exception
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -24,19 +21,6 @@ router = APIRouter(prefix="/api")
 
 FREQUENCY = {"1h": 3600, "24h": 86400}
 RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3}
-TxtLookup = Callable[[str], Awaitable[list[str]]]
-
-
-async def lookup_txt(name: str) -> list[str]:
-    try:
-        answer = await dns.asyncresolver.resolve(name, "TXT", lifetime=5)
-    except dns.exception.DNSException:
-        return []
-    return [b"".join(record.strings).decode("utf-8", "replace") for record in answer]
-
-
-def get_txt() -> TxtLookup:
-    return lookup_txt
 
 
 class WatchRequest(BaseModel):
@@ -59,10 +43,6 @@ class Options(Manage):
 
 def watch_id(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def txt_record(watch: dict) -> dict[str, str]:
-    return {"name": f"_vanechvigie.{watch['host']}", "value": watch["txt"]}
 
 
 async def load(request: Request, token: str) -> tuple[str, dict]:
@@ -148,55 +128,33 @@ async def confirm(
         "email": pending["email"],
         "url": pending["url"],
         "host": pending["host"],
-        "txt": f"vanech-vigie={secrets.token_hex(16)}",
-        "verified": False,
-        "active": False,
+        "active": True,
         "frequency": "24h",
         "threshold": "high",
         "owner": owner,
         "snapshot": None,
         "seen": [],
     }
-    await redis.set(f"watch:{wid}", json.dumps(watch), ex=86400)
-    await redis.sadd(owner, wid)
-    await redis.sadd("watches:all", wid)
     link = f"{request.app.state.settings.allowed_origin}/alertes#token={token}"
     text = f"Gérez vos alertes avec ce lien privé, à ne pas partager :\n{link}"
     await deliver(request, mailer, watch["email"], "Votre lien de gestion", text)
-    return {"manage_token": token, "txt_record": txt_record(watch)}
+    await redis.set(f"watch:{wid}", json.dumps(watch))
+    await redis.sadd(owner, wid)
+    await redis.sadd("watches:all", wid)
+    await redis.zadd("watches:due", {wid: time.time()})
+    return {"manage_token": token}
 
 
 @router.post("/alerts/status")
 async def status(body: Manage, request: Request, session: security.Session) -> dict:
     _, watch = await load(request, body.manage_token)
-    fields = ("host", "verified", "active", "frequency", "threshold")
-    return {**{field: watch[field] for field in fields}, "txt_record": txt_record(watch)}
-
-
-@router.post("/alerts/verify-domain")
-async def verify_domain(
-    body: Manage,
-    request: Request,
-    session: security.Session,
-    txt: Annotated[TxtLookup, Depends(get_txt)],
-) -> dict[str, bool]:
-    redis = request.app.state.redis
-    await hit(redis, f"rl:verify:{session}", 10, security.SESSION_TTL)
-    wid, watch = await load(request, body.manage_token)
-    if watch["txt"] not in await txt(txt_record(watch)["name"]):
-        raise HTTPException(403, "Enregistrement TXT introuvable, réessayez dans quelques minutes")
-    watch["verified"] = True
-    await save(redis, wid, watch)
-    await redis.persist(f"watch:{wid}")
-    return {"verified": True}
+    return {field: watch[field] for field in ("host", "active", "frequency", "threshold")}
 
 
 @router.post("/alerts/settings")
 async def settings(body: Options, request: Request, session: security.Session) -> dict[str, str]:
     redis = request.app.state.redis
     wid, watch = await load(request, body.manage_token)
-    if body.active and not watch["verified"]:
-        raise HTTPException(403, "Prouvez d'abord la propriété du domaine")
     watch.update(frequency=body.frequency, threshold=body.threshold, active=body.active)
     await save(redis, wid, watch)
     if body.active:
@@ -217,7 +175,7 @@ async def delete(body: Manage, request: Request, session: security.Session) -> d
     return {"status": "deleted"}
 
 
-async def check(request: Request, wid: str, collector, txt, mailer) -> None:
+async def check(request: Request, wid: str, collector, mailer) -> None:
     redis = request.app.state.redis
     stored = await redis.get(f"watch:{wid}")
     if not stored:
@@ -225,8 +183,6 @@ async def check(request: Request, wid: str, collector, txt, mailer) -> None:
         return
     watch = json.loads(stored)
     await redis.zadd("watches:due", {wid: time.time() + FREQUENCY[watch["frequency"]]})
-    if watch["txt"] not in await txt(txt_record(watch)["name"]):
-        return  # Preuve absente : aucun scan.
     try:
         snapshot = await collector(watch["url"])
     except UnsafeURL:
@@ -265,7 +221,6 @@ async def check(request: Request, wid: str, collector, txt, mailer) -> None:
 async def run_watches(
     request: Request,
     collector: Annotated[Collector, Depends(get_collector)],
-    txt: Annotated[TxtLookup, Depends(get_txt)],
     mailer: Annotated[Mailer, Depends(get_mailer)],
     secret: Annotated[str, Header(alias="X-Cron-Secret")] = "",
 ) -> dict[str, int]:
@@ -274,6 +229,6 @@ async def run_watches(
         raise HTTPException(403, "Accès refusé")
     due = await request.app.state.redis.zrangebyscore("watches:due", 0, time.time(), start=0, num=5)
     await asyncio.gather(
-        *(check(request, wid, collector, txt, mailer) for wid in due), return_exceptions=True
+        *(check(request, wid, collector, mailer) for wid in due), return_exceptions=True
     )
     return {"processed": len(due)}
