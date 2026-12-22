@@ -27,6 +27,7 @@ locals {
     "turnstile" = "VV_TURNSTILE_SECRET"
     "ip-hash"   = "VV_IP_HASH_SECRET"
     "proxy"     = "VV_PROXY_SECRET"
+    "deepseek"  = "VV_DEEPSEEK_API_KEY"
   }
 }
 
