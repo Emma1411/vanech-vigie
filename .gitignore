@@ -11,3 +11,6 @@ coverage.xml
 *.sarif
 node_modules/
 dist/
+.terraform/
+*.tfstate*
+*.tfvars
