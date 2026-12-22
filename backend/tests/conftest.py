@@ -2,7 +2,7 @@ import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.routes import get_verifier
+from app.api.routes import get_challenge_check, get_verifier
 from app.core.config import Settings
 from app.main import create_app
 
@@ -27,6 +27,11 @@ async def fake_verify(token: str, secret: str) -> bool:
 def client():
     app = create_app(make_settings(), fakeredis.FakeAsyncRedis(decode_responses=True))
     app.dependency_overrides[get_verifier] = lambda: fake_verify
+
+    async def solved(*args) -> bool:
+        return True
+
+    app.dependency_overrides[get_challenge_check] = lambda: solved
     with TestClient(
         app,
         base_url=ORIGIN,

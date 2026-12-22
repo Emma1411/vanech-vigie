@@ -4,7 +4,6 @@ from copy import deepcopy
 from pydantic import SecretStr
 
 from app.api import alerts
-from app.api.alerts import get_txt
 from app.api.email import get_mailer
 from app.api.scans import DEMO, get_collector
 
@@ -13,7 +12,6 @@ URL = "http://93.184.216.34/"
 
 def test_alert_lifecycle(client, monkeypatch) -> None:
     sent: list = []
-    records: list[str] = []
     collected: list[dict] = []
     snapshot = deepcopy(DEMO)
 
@@ -23,9 +21,6 @@ def test_alert_lifecycle(client, monkeypatch) -> None:
     async def resolve(url: str) -> Target:
         return Target()
 
-    async def txt(name: str) -> list[str]:
-        return records
-
     async def collector(url: str) -> dict:
         value = deepcopy(snapshot)
         collected.append(value)
@@ -34,7 +29,6 @@ def test_alert_lifecycle(client, monkeypatch) -> None:
     monkeypatch.setattr(alerts, "resolve_public", resolve)
     overrides = client.app.dependency_overrides
     overrides[get_mailer] = lambda: lambda *args: sent.append(args)
-    overrides[get_txt] = lambda: txt
     overrides[get_collector] = lambda: collector
     client.app.state.settings.cron_secret = SecretStr("c" * 32)
     token = client.post("/api/session", json={"turnstile_token": "ok"}).json()["csrf_token"]
@@ -48,11 +42,6 @@ def test_alert_lifecycle(client, monkeypatch) -> None:
     created = post("confirm", {"code": code}).json()
     manage = {"manage_token": created["manage_token"]}
     options = {**manage, "frequency": "1h", "threshold": "high", "active": True}
-
-    assert post("settings", options).status_code == 403
-    assert post("verify-domain", manage).status_code == 403
-    records.append(created["txt_record"]["value"])
-    assert post("verify-domain", manage).status_code == 200
     assert post("settings", options).status_code == 200
     assert post("status", manage).json()["active"] is True
 
