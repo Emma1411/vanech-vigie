@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, Response
 from redis.asyncio import Redis
 
 from app.api.ai import router as ai_router
+from app.api.email import router as email_router
 from app.api.routes import router
 from app.api.scans import router as scans_router
 from app.core.config import Settings, get_settings
@@ -51,4 +52,5 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
     app.include_router(router)
     app.include_router(scans_router)
     app.include_router(ai_router)
+    app.include_router(email_router)
     return app

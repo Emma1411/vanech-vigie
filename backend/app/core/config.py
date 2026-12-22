@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     proxy_secret: SecretStr = SecretStr("")
     deepseek_api_key: SecretStr = SecretStr("")
     deepseek_model: str = "deepseek-flash"
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
     allowed_origin: str = "http://localhost:8000"
 
     @model_validator(mode="after")
