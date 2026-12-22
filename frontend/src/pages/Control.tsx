@@ -87,8 +87,8 @@ export default function Control() {
     <main className="gate">
       <h1>Un instant, êtes-vous humain ?</h1>
       <p className="muted">Votre session restera active 30 minutes.</p>
-      <form className="card" onSubmit={submit} key={challenge?.challenge_id}>
-        <fieldset>
+      <form className="card" onSubmit={submit}>
+        <fieldset key={challenge?.challenge_id}>
           <legend>{challenge?.question ?? "Chargement…"}</legend>
           {challenge?.type === "math" && <input name="answer" inputMode="numeric" aria-label="Réponse" required />}
           {challenge?.options.map((option) => (
