@@ -28,7 +28,6 @@ export type Challenge = {
   question: string;
   options: string[];
 };
-export type Explanation = { summary: string; risk: Severity; actions: string[] };
 export type WatchSettings = {
   frequency: "1h" | "24h";
   threshold: "medium" | "high" | "critical";

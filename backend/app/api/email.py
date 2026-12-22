@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.api.ai import Subject, load_report
+from app.api.report_data import Subject, load_report
 from app.core import security
 from app.core.ratelimit import hit
 from app.mailer import MailError, send_mail
