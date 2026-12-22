@@ -1,0 +1,13 @@
+name = "vigie-production"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ORIGIN_URL = "https://vigie-production-vdaicarkcq-uc.a.run.app"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
