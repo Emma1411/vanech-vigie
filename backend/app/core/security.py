@@ -15,7 +15,9 @@ def session_key(token: str) -> str:
 
 
 def client_id(request: Request, settings: Settings) -> str:
-    ip = request.client.host if request.client else "inconnu"
+    ip = request.headers.get("x-client-ip")
+    if not ip:
+        ip = request.client.host if request.client else "inconnu"
     secret = settings.ip_hash_secret.get_secret_value() or "dev"
     return hmac.new(secret.encode(), ip.encode(), hashlib.sha256).hexdigest()
 
