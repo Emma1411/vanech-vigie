@@ -19,4 +19,13 @@ export default {
       redirect: "manual",
     });
   },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      fetch(new URL("/api/internal/run-watches", env.ORIGIN_URL), {
+        method: "POST",
+        headers: { "x-proxy-secret": env.PROXY_SECRET, "x-cron-secret": env.CRON_SECRET },
+      }),
+    );
+  },
 };
