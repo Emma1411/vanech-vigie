@@ -43,7 +43,7 @@ async def scan(
 ) -> dict:
     redis = request.app.state.redis
     client = security.client_id(request, request.app.state.settings)
-    await hit(redis, f"rl:scan:{client}", 12, 3600)
+    await hit(redis, f"rl:scan:{client}", 30, 3600)
     await hit(redis, "rl:scan:global", 500, 86400)
 
     digest = hashlib.sha256(body.url.encode()).hexdigest()
