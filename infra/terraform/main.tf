@@ -23,11 +23,13 @@ provider "google" {
 
 locals {
   secrets = {
-    "redis-url" = "VV_REDIS_URL"
-    "turnstile" = "VV_TURNSTILE_SECRET"
-    "ip-hash"   = "VV_IP_HASH_SECRET"
-    "proxy"     = "VV_PROXY_SECRET"
-    "deepseek"  = "VV_DEEPSEEK_API_KEY"
+    "redis-url"     = "VV_REDIS_URL"
+    "turnstile"     = "VV_TURNSTILE_SECRET"
+    "ip-hash"       = "VV_IP_HASH_SECRET"
+    "proxy"         = "VV_PROXY_SECRET"
+    "deepseek"      = "VV_DEEPSEEK_API_KEY"
+    "smtp-user"     = "VV_SMTP_USER"
+    "smtp-password" = "VV_SMTP_PASSWORD"
   }
 }
 
