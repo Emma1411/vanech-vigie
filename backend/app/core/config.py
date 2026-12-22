@@ -15,8 +15,6 @@ class Settings(BaseSettings):
     turnstile_secret: SecretStr = SecretStr("")
     ip_hash_secret: SecretStr = SecretStr("")
     proxy_secret: SecretStr = SecretStr("")
-    deepseek_api_key: SecretStr = SecretStr("")
-    deepseek_model: str = "deepseek-flash"
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
     cron_secret: SecretStr = SecretStr("")

@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Card from "../components/Card";
 import UrlForm from "../components/UrlForm";
-import AssistantPanel from "../widgets/AssistantPanel";
 import EmailReport from "../widgets/EmailReport";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import { runScan } from "../thunks/scanThunks";
@@ -67,7 +66,6 @@ export default function Result() {
         })}
       </details>
       <EmailReport key={url} subject={{ url }} />
-      <AssistantPanel subject={{ url }} />
     </>
   );
 }

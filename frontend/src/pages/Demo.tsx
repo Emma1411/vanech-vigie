@@ -2,7 +2,6 @@ import Card from "../components/Card";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import type { Incident, Snapshot } from "../interfaces/api";
 import { runDemo } from "../thunks/demoThunks";
-import AssistantPanel from "../widgets/AssistantPanel";
 import FindingList from "../widgets/FindingList";
 
 const INCIDENTS: [Incident, string][] = [
@@ -46,7 +45,6 @@ export default function Demo() {
             <State title="Après" data={result.snapshot} score={result.score} />
           </div>
           <FindingList title="Ce qui a changé" items={[...result.changes, ...result.findings]} />
-          <AssistantPanel subject={{ incident }} />
         </>
       )}
     </>
