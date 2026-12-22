@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     ip_hash_secret: SecretStr = SecretStr("")
     proxy_secret: SecretStr = SecretStr("")
     deepseek_api_key: SecretStr = SecretStr("")
-    deepseek_model: str = "deepseek-flash"
+    deepseek_model: str = "deepseek-v4-pro"
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
     cron_secret: SecretStr = SecretStr("")
