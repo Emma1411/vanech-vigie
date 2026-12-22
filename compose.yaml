@@ -6,6 +6,7 @@ services:
     environment:
       VV_ENVIRONMENT: development
       VV_REDIS_URL: redis://:dev-only@redis:6379/0
+      VV_ALLOWED_ORIGIN: http://localhost:5173
       # Clé de test publique de Cloudflare : accepte toujours.
       VV_TURNSTILE_SECRET: 1x0000000000000000000000000000000AA
     depends_on: [redis]

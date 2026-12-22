@@ -56,9 +56,16 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci && npm run build
+        working-directory: frontend
+
   gate:
     if: always()
-    needs: [backend, image]
+    needs: [backend, image, frontend]
     runs-on: ubuntu-latest
     steps:
       - name: Verdict unique

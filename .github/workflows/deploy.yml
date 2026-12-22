@@ -54,3 +54,26 @@ jobs:
         run: |
           curl --fail --retry 5 --retry-all-errors https://vigie-production.mbengalaemmanuel.workers.dev/api/health
           test "$(curl -s -o /dev/null -w '%{http_code}' https://vigie-production-vdaicarkcq-uc.a.run.app/api/health)" = "403"
+
+  front:
+    needs: production
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Construire le front
+        working-directory: frontend
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: |
+          test -n "$VITE_TURNSTILE_SITE_KEY"
+          npm ci && npm run build
+      - name: Publier le Worker
+        working-directory: infra/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "wrangler@${{ vars.WRANGLER_VERSION }}" deploy
+      - run: curl --fail --retry 5 --retry-all-errors https://vigie-production.mbengalaemmanuel.workers.dev/a-propos
