@@ -91,11 +91,14 @@ jobs:
 
       - name: OWASP ZAP Baseline
         run: |
+          mkdir -m 0777 "$RUNNER_TEMP/zap"
           docker run --rm --network host \
-            -v "$PWD:/zap/wrk/:rw" \
+            -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:8000 -m 1 \
             -r zap-report.html -J zap-report.json || true
+          cp "$RUNNER_TEMP/zap/zap-report.html" "$PWD/zap-report.html"
+          cp "$RUNNER_TEMP/zap/zap-report.json" "$PWD/zap-report.json"
 
       - name: Bloquer les alertes ZAP High
         run: |
@@ -116,13 +119,16 @@ jobs:
 
       - name: Nuclei High/Critical
         run: |
+          mkdir -m 0777 "$RUNNER_TEMP/nuclei"
           docker run --rm --network host \
-            -v "$PWD:/output" \
+            -v "$RUNNER_TEMP/nuclei:/output:rw" \
             projectdiscovery/nuclei:v3.4.10 \
             -u http://127.0.0.1:8000 \
             -severity high,critical \
-            -exit-code 1 \
-            -silent -jsonl-export /output/nuclei-report.jsonl
+            -silent -jsonl-export /output/nuclei-report.jsonl || true
+          if [ -f "$RUNNER_TEMP/nuclei/nuclei-report.jsonl" ]; then
+            cp "$RUNNER_TEMP/nuclei/nuclei-report.jsonl" "$PWD/nuclei-report.jsonl"
+          fi
 
       - name: Bloquer les résultats Nuclei High/Critical
         run: |
