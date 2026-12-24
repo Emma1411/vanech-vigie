@@ -15,14 +15,39 @@ Production : https://vigie-production.mbengalaemmanuel.workers.dev
 - Détection des changements de surfaces et règles de sécurité raisonnables.
 - Interface responsive adaptée aux ordinateurs, tablettes et mobiles.
 
-## Architecture
+## Technologies et outils
 
-- **Frontend** : React, TypeScript, Redux Toolkit, React Router et Vite.
-- **Backend** : FastAPI, Redis, Pydantic et Uvicorn.
-- **Proxy et ressources statiques** : Cloudflare Worker, Turnstile et Cloudflare Assets.
-- **Production backend** : Google Cloud Run.
-- **Infrastructure** : Terraform avec Secret Manager, Workload Identity Federation, Artifact Registry et Cloud Run.
-- **Courriels** : SMTP configuré via les secrets de production.
+### Application
+
+- **Interface web** : React 19, TypeScript 6, Vite 8, Redux Toolkit et React Router. ESLint sert au lint; les polices IBM Plex Mono, IBM Plex Sans et Newsreader sont intégrées au frontend.
+- **API** : Python 3.12, FastAPI, Uvicorn et Pydantic Settings. `httpx2` sert aux requêtes HTTP et `dnspython` aux vérifications DNS.
+- **Redis** : Redis 7 (`redis:7-alpine` en local) avec le client Python `redis`. Il stocke notamment les sessions, quotas, cache, historique et données des alertes. L'API lit son URL depuis `VV_REDIS_URL`; Compose utilise un mot de passe réservé au développement.
+- **Courriels** : SMTP sur TLS, configuré par variables secrètes; aucun identifiant n'est stocké dans le dépôt.
+- **Protection contre les robots** : Cloudflare Turnstile, validé par le frontend et l'API.
+
+### Développement et tests
+
+- **Conteneurs locaux** : Docker et Docker Compose; l'image API est multi-étape et basée sur Python 3.12 Alpine.
+- **Tests backend** : pytest, pytest-cov et fakeredis; la CI exige au moins 90 % de couverture.
+- **Qualité Python** : Ruff pour les contrôles et le formatage.
+- **Frontend** : Node.js/npm, TypeScript, Vite et ESLint. La CI construit le frontend; le lint est disponible localement avec `npm run lint`.
+
+### Hébergement, infrastructure et livraison
+
+- **Frontend et proxy** : Cloudflare Workers, Workers Assets, Wrangler et Cloudflare Turnstile. Le Worker relaie les appels API et exécute la tâche planifiée de surveillance.
+- **API en production** : Google Cloud Run; les images sont stockées dans Artifact Registry et les secrets dans Secret Manager.
+- **Infrastructure as code** : Terraform avec le provider Google Cloud.
+- **Authentification du déploiement** : GitHub Actions OIDC / Workload Identity Federation, sans clé de compte de service persistante dans le dépôt.
+- **Automatisation** : GitHub Actions pour la CI et le déploiement après réussite des contrôles sur `main`.
+
+### Outils de sécurité
+
+- **Trivy** analyse l'image Docker et bloque les vulnérabilités High/Critical corrigeables.
+- **Nmap**, **OWASP ZAP Baseline** et **Nuclei** contrôlent l'environnement Docker éphémère; les seuils bloquants sont décrits dans [SECURITY.md](SECURITY.md).
+- **CodeQL** analyse le code Python et les workflows GitHub Actions; **Dependabot** surveille les dépendances configurées dans le dépôt.
+- **Burp Suite** est réservé aux tests manuels autorisés et n'est pas exécuté dans la CI.
+
+Les versions des outils configurés et les limites exactes des scans sont définies dans les fichiers de dépendances et workflows. Les versions Wrangler et certaines images d'analyse dépendent de la configuration du déploiement ou de tags maintenus.
 
 ## Démarrage local
 
