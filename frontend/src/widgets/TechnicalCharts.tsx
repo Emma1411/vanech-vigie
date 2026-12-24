@@ -1,70 +1,62 @@
 import { SEVERITY } from "../data/labels";
 import type { Finding, Severity, Snapshot } from "../interfaces/api";
 
-export function SeverityStrata({ items }: { items: Finding[] }) {
-  const levels = (Object.keys(SEVERITY) as Severity[])
-    .reverse()
-    .map((level) => ({ level, count: items.filter((i) => i.severity === level).length }))
-    .filter((l) => l.count);
-  if (!levels.length) return <p>Aucun problème détecté.</p>;
+export function SeverityList({ items }: { items: Finding[] }) {
   return (
-    <>
-      <div className="strata">
-        {levels.map((l) => <span key={l.level} className={l.level} style={{ flex: l.count }} />)}
-      </div>
-      {levels.map((l) => <p key={l.level}>{l.count} · {SEVERITY[l.level]}</p>)}
-    </>
+    <ul className="rows">
+      {(Object.keys(SEVERITY) as Severity[]).reverse().map((level) => {
+        const count = items.filter((i) => i.severity === level).length;
+        const hot = count > 0 && (level === "high" || level === "critical");
+        return (
+          <li key={level} className={hot ? "hot-text" : ""}>
+            <span>{SEVERITY[level]}</span><span>{count}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-export function CertificateRuler({ tls }: { tls: Snapshot["tls"] }) {
+export function Certificate({ tls }: { tls: Snapshot["tls"] }) {
   if (!tls) return <p>Information indisponible.</p>;
   if (!tls.valid || tls.days_left === null) return <p className="hot-text">▲ Certificat non valide</p>;
   return (
     <>
+      <p className="big mono">{tls.days_left} jours restants</p>
       <meter min={0} max={Math.max(90, tls.days_left)} value={tls.days_left} />
-      <p>{tls.days_left} jours restants</p>
       <p className="muted">Émetteur : {tls.issuer ?? "inconnu"}</p>
     </>
   );
 }
 
-export function HeaderFlags({ headers }: { headers: Snapshot["headers"] }) {
+export function Protections({ headers }: { headers: Snapshot["headers"] }) {
   if (!headers) return <p>Information indisponible.</p>;
   return (
-    <ul className="flags">
+    <ul className="rows mono small">
       {Object.entries(headers).map(([name, present]) => (
-        <li key={name} className={present ? "" : "muted"}>
-          {present ? "⚑ Présent" : "⚐ Absent"} <code>{name}</code>
+        <li key={name}>
+          <span>{name}</span>
+          <span className={present ? "ok-text" : "hot-text"}>{present ? "Présent" : "▲ Absent"}</span>
         </li>
       ))}
     </ul>
   );
 }
 
-export function ScriptMap({ host, scripts, fresh }: { host: string; scripts: string[] | null; fresh: string[] }) {
+export function ScriptDomains({ scripts, fresh, compared }: { scripts: string[] | null; fresh: string[]; compared: boolean }) {
   if (!scripts) return <p>Information indisponible.</p>;
-  if (!scripts.length) return <p>Aucun domaine tiers détecté.</p>;
-  const shown = scripts.slice(0, 10);
-  const height = shown.length * 36;
+  if (!scripts.length) return <p className="muted">Aucun domaine tiers détecté.</p>;
   return (
-    <>
-      <svg viewBox={`0 0 600 ${height}`} role="img" aria-label="Carte des scripts tiers">
-        <text x="0" y={height / 2} fill="var(--text)" fontSize="13">{host.slice(0, 28)}</text>
-        {shown.map((domain, i) => {
-          const y = i * 36 + 18;
-          const color = fresh.includes(domain) ? "var(--alert)" : "var(--blue-700)";
-          return (
-            <g key={domain}>
-              <path d={`M210 ${height / 2}C270 ${height / 2} 260 ${y} 320 ${y}`} fill="none" stroke={color} />
-              <text x="328" y={y + 4} fill={color} fontSize="12">
-                {domain.slice(0, 34)}{fresh.includes(domain) ? " ▲ nouveau" : ""}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      {scripts.length > 10 && <p className="muted">+ {scripts.length - 10} autres</p>}
-    </>
+    <div className="domains">
+      {scripts.map((domain) => {
+        const isNew = fresh.includes(domain);
+        return (
+          <div key={domain} className={isNew ? "domain hot" : "domain"}>
+            <code>{domain}</code>
+            <small>{isNew ? "▲ NOUVEAU" : compared ? "Connu" : ""}</small>
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -1,13 +1,34 @@
+import PageHeader from "../components/PageHeader";
+
+const COLUMNS = {
+  "Protections en place": [
+    "Défi et Cloudflare Turnstile avant toute session.",
+    "Blocage des adresses IP locales ou privées, redirections revérifiées.",
+    "Limites de fréquence sur les relevés et les envois de codes.",
+    "Code à usage unique avant une alerte ou un rapport.",
+  ],
+  "Limites assumées": [
+    "Observation externe : ni code source privé ni journaux serveur.",
+    "Aucun test d'intrusion sur le site observé.",
+    "Les pages protégées par authentification restent inaccessibles.",
+    "Un score élevé n'est pas une garantie absolue.",
+  ],
+};
+
 export default function Security() {
   return (
-    <>
-      <h1>Protections et limites</h1>
-      <ul className="card">
-        <li>Turnstile, défi d'entrée, sessions de 30 minutes et jeton CSRF.</li>
-        <li>Quotas par visiteur et globaux.</li>
-        <li>Adresses internes refusées et redirections revérifiées.</li>
-      </ul>
-      <p className="card">Analyse passive de la page publique : aucun test d'intrusion. Elle ne confirme pas une attaque et ne remplace pas un audit.</p>
-    </>
+    <div className="home">
+      <PageHeader eyebrow="CADRE TECHNIQUE" title="Sécurité : protections et limites">
+        Vanech Vigie observe sans accéder aux systèmes internes des sites.
+      </PageHeader>
+      <div className="grid">
+        {Object.entries(COLUMNS).map(([title, items]) => (
+          <section className="card" key={title}>
+            <h2>{title}</h2>
+            {items.map((item) => <p key={item}>{item}</p>)}
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }

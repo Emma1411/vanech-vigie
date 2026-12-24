@@ -1,14 +1,19 @@
-export default function ScoreGauge({ score }: { score: number }) {
-  const y = 170 - score * 1.6;
+import type { Result } from "../interfaces/api";
+
+export default function ScoreGauge({ score, history }: { score: number; history: Result["history"] }) {
+  const previous = history.length > 1 ? history[history.length - 2] : null;
+  const diff = previous ? score - previous.score : 0;
   return (
-    <svg viewBox="0 0 200 180" role="img" aria-label={`Score ${score} sur 100`}>
-      <rect x="40" y="10" width="36" height="160" fill="var(--bg)" stroke="var(--line)" />
-      <rect x="40" y={y} width="36" height={170 - y} fill="var(--blue-900)" />
-      <path d={`M30 ${y}H90`} stroke="var(--blue-500)" strokeWidth="2" />
-      {[0, 25, 50, 75, 100].map((v) => (
-        <text key={v} x="30" y={173 - v * 1.6} textAnchor="end" fill="var(--muted)" fontSize="9">{v}</text>
-      ))}
-      <text x="100" y="100" fill="var(--text)" fontSize="40">{score}</text>
-    </svg>
+    <div className="gauge">
+      <div className="gauge-bar" aria-hidden="true"><span style={{ height: `${score}%` }} /></div>
+      <div>
+        <p className="big mono">{score} / 100</p>
+        <p className="muted">
+          {!previous && "Premier relevé."}
+          {previous && (diff === 0 ? "Stable" : `${diff < 0 ? "En baisse" : "En hausse"} de ${Math.abs(diff)} points`)}
+          {previous && ` par rapport au relevé précédent (${previous.score} / 100).`}
+        </p>
+      </div>
+    </div>
   );
 }

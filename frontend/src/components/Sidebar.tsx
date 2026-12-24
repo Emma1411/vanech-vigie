@@ -1,12 +1,24 @@
 import { NavLink } from "react-router-dom";
+import Icon, { type IconName } from "./Icon";
 
-const main = [["/", "Accueil"], ["/resultat", "Analyse"], ["/demo", "Démonstration"], ["/alertes", "Alertes"]];
-const info = [["/a-propos", "À propos"], ["/securite", "Sécurité"], ["/confidentialite", "Confidentialité"]];
+type Item = [to: string, label: string, icon: IconName];
 
-const links = (items: string[][]) =>
-  items.map(([to, label]) => (
+const main: Item[] = [
+  ["/", "Accueil", "home"],
+  ["/resultat", "Analyse", "scan"],
+  ["/demo", "Démonstration", "demo"],
+  ["/alertes", "Alertes", "bell"],
+];
+const info: Item[] = [
+  ["/a-propos", "À propos", "info"],
+  ["/securite", "Sécurité", "shield"],
+  ["/confidentialite", "Confidentialité", "lock"],
+];
+
+const links = (items: Item[]) =>
+  items.map(([to, label, icon]) => (
     <NavLink key={to} to={to} end>
-      {label}
+      <Icon name={icon} /> {label}
     </NavLink>
   ));
 
@@ -15,13 +27,16 @@ export default function Sidebar() {
     <aside className="sidebar">
       <div className="brand">
         <img src="/favicon.svg" alt="" width={32} height={32} />
-        <span>Vanech Vigie</span>
+        <div>
+          <span>Vanech Vigie</span>
+          <small>POSTE DE VIGIE</small>
+        </div>
       </div>
       <nav>{links(main)}</nav>
       <nav className="sidebar-bottom">
         {links(info)}
         <a href="https://github.com/Emma1411/vanech-vigie" target="_blank" rel="noreferrer">
-          GitHub
+          <Icon name="code" /> GitHub ↗
         </a>
       </nav>
     </aside>

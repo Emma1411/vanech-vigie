@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { Watch, WatchSettings } from "../interfaces/api";
+import PageHeader from "../components/PageHeader";
 import { confirmAlert, deleteWatch, getWatch, requestAlertCode, saveWatch } from "../services/alerts";
 
 function Create() {
@@ -27,18 +28,22 @@ function Create() {
   }
 
   return (
-    <form className="card form" onSubmit={submit}>
-      {sent ? (
-        <label>Code à 6 chiffres <input name="code" pattern="\d{6}" required /></label>
-      ) : (
-        <>
-          <label>Courriel <input name="email" type="email" required /></label>
-          <label>Site <input name="url" type="url" defaultValue={url} placeholder="https://votre-site.ca" required /></label>
-        </>
-      )}
-      <button>{sent ? "Activer la surveillance" : "Recevoir un code"}</button>
-      <p role="status">{message}</p>
-    </form>
+    <>
+      <Steps current={sent ? 2 : 1} />
+      <form className="card alert-card" onSubmit={submit}>
+        <h2>Activer une nouvelle alerte</h2>
+        {sent ? (
+          <label className="field">Code à 6 chiffres <input name="code" pattern="\d{6}" required /></label>
+        ) : (
+          <div className="grid">
+            <label className="field">Adresse courriel <input name="email" type="email" placeholder="vous@domaine.ca" required /></label>
+            <label className="field">Site à surveiller <input name="url" type="url" defaultValue={url} placeholder="https://votre-site.ca" required /></label>
+          </div>
+        )}
+        <div className="form-end"><button>{sent ? "Activer la surveillance" : "Recevoir le code par courriel"}</button></div>
+        <p role="status">{message}</p>
+      </form>
+    </>
   );
 }
 
@@ -98,13 +103,25 @@ function Manage({ token }: { token: string }) {
   );
 }
 
+function Steps({ current }: { current: number }) {
+  return (
+    <ol className="steps">
+      {["Courriel et site", "Code de confirmation", "Gestion par lien privé"].map((label, i) => (
+        <li key={label} aria-current={current === i + 1 ? "step" : undefined}>{i + 1}. {label}</li>
+      ))}
+    </ol>
+  );
+}
+
 export default function Alerts() {
   const token = new URLSearchParams(useLocation().hash.slice(1)).get("token");
   return (
-    <>
-      <h1>Alertes par courriel</h1>
-      <p className="muted">Sans mot de passe ni réglage DNS.</p>
-      {token ? <Manage token={token} /> : <Create />}
-    </>
+    <div className="home">
+      <PageHeader eyebrow="VEILLE AUTOMATIQUE" title="Alertes par courriel">
+        Recevez un avertissement lorsqu'un changement dépasse votre seuil. Aucun compte requis :
+        un lien privé permet de gérer chaque alerte.
+      </PageHeader>
+      {token ? <><Steps current={3} /><Manage token={token} /></> : <Create />}
+    </div>
   );
 }
