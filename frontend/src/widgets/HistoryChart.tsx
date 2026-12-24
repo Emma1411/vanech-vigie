@@ -21,6 +21,10 @@ export default function HistoryChart({ history }: { history: Result["history"] }
         ))}
       </svg>
       <p className="muted">Ligne pleine : score. Pointillés : temps de réponse (maximum {max} ms).</p>
+      <div className="between muted">
+        <span>{new Date(history[0].t * 1000).toLocaleDateString("fr-CA")}</span>
+        <span>{new Date(history[history.length - 1].t * 1000).toLocaleDateString("fr-CA")}</span>
+      </div>
     </>
   );
 }

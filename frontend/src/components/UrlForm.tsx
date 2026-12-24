@@ -10,9 +10,12 @@ export default function UrlForm() {
     navigate(`/resultat?url=${encodeURIComponent(url)}`);
   }
   return (
-    <form className="url-form" onSubmit={submit}>
-      <input name="url" aria-label="Adresse du site" placeholder="https://votre-site.ca" required />
-      <button>Analyser</button>
+    <form onSubmit={submit}>
+      <label className="url-label" htmlFor="url">Adresse du site à observer</label>
+      <div className="url-form">
+        <input id="url" name="url" placeholder="https://votre-site.ca" required />
+        <button>Lancer le relevé</button>
+      </div>
     </form>
   );
 }
