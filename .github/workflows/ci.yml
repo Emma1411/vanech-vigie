@@ -63,9 +63,112 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
 
+  security:
+    needs: [backend, image, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Démarrer l'environnement éphémère
+        run: docker compose up -d --build
+
+      - name: Attendre l'API
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/health; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Installer Nmap
+        run: sudo apt-get update && sudo apt-get install -y nmap
+
+      - name: Vérifier les ports exposés
+        run: |
+          nmap -Pn -p 8000 --open 127.0.0.1 -oG nmap.txt
+          grep -q ' 8000/open' nmap.txt
+
+      - name: OWASP ZAP Baseline
+        run: |
+          docker run --rm --network host \
+            -v "$PWD:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8000 -m 1 \
+            -r zap-report.html -J zap-report.json || true
+
+      - name: Bloquer les alertes ZAP High
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = Path('zap-report.json')
+          if not report.exists():
+              raise SystemExit('Rapport ZAP absent')
+          data = json.loads(report.read_text(encoding='utf-8'))
+          high = [a for a in data.get('alerts', []) if int(a.get('riskcode', 0)) >= 3]
+          if high:
+              names = ', '.join(a.get('name', 'Alerte ZAP') for a in high)
+              raise SystemExit(f"Alertes ZAP High bloquantes: {names}")
+          print('Aucune alerte ZAP High détectée.')
+          PY
+
+      - name: Nuclei High/Critical
+        run: |
+          docker run --rm --network host \
+            -v "$PWD:/output" \
+            projectdiscovery/nuclei:v3.4.10 \
+            -u http://127.0.0.1:8000 \
+            -severity high,critical \
+            -exit-code 1 \
+            -silent -jsonl-export /output/nuclei-report.jsonl
+
+      - name: Bloquer les résultats Nuclei High/Critical
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = Path('nuclei-report.jsonl')
+          if not report.exists():
+              print('Aucun rapport Nuclei généré.')
+              raise SystemExit(0)
+          findings = []
+          for line in report.read_text(encoding='utf-8').splitlines():
+              if not line.strip():
+                  continue
+              finding = json.loads(line)
+              severity = finding.get('severity')
+              if severity is None:
+                  severity = finding.get('info', {}).get('severity')
+              if str(severity).lower() in {'high', 'critical'}:
+                  findings.append(finding)
+          if findings:
+              names = ', '.join(str(f.get('template-id', f.get('templateID', 'Nuclei'))) for f in findings)
+              raise SystemExit(f"Résultats Nuclei bloquants: {names}")
+          print('Aucun résultat Nuclei High/Critical.')
+          PY
+
+      - name: Publier les rapports sécurité
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: warn
+          name: security-reports
+          path: |
+            nmap.txt
+            zap-report.html
+            zap-report.json
+            nuclei-report.jsonl
+
+      - name: Arrêter l'environnement éphémère
+        if: always()
+        run: docker compose down -v
+
   gate:
     if: always()
-    needs: [backend, image, frontend]
+    needs: [backend, image, frontend, security]
     runs-on: ubuntu-latest
     steps:
       - name: Verdict unique
